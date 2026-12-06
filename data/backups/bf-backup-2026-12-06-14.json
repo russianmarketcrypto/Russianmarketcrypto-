@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-06T14:13:34.219Z",
+  "clients": {},
+  "chatMessages": {},
+  "deletedIds": {
+    "BF-TEST-9999": "2026-12-06T14:13:34.219Z"
+  },
+  "adminCreds": {
+    "user": "ramram12",
+    "pass": "Ram@123",
+    "updatedAt": "2025-01-01T00:00:00.000Z"
+  },
+  "adminSecurity": {
+    "logs": [],
+    "devices": {},
+    "trustedDevices": {},
+    "revokedDevices": {},
+    "deletedClientIds": {
+      "BF-TEST-9999": "2026-12-06T14:13:34.219Z"
+    },
+    "updatedAt": "2026-12-06T14:13:28.320Z"
+  }
+}

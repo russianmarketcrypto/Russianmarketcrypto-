@@ -1,0 +1,6 @@
+{
+  "name": "Bread Finance",
+  "description": "Instant digital paperless loans, clearing wallet management, customer support chat, and insurance coverage with Bread Finance Credit Co. Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

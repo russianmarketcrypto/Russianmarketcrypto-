@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Bread Finance",
+  "short_name": "BreadFinance",
+  "description": "Instant digital paperless loans and insurance coverage with Bread Finance Credit Co. Ltd. RBI Registered NBFC.",
+  "start_url": "./?launched=app",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#062a4e",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

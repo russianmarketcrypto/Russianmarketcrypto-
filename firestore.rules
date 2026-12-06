@@ -1,0 +1,346 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES & IDENTITY HELPERS ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ramramramramramram395@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isClientOwner(data) {
+      return isVerifiedUser() && data.ownerUid == request.auth.uid;
+    }
+
+    function isParentClientOwner(clientId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/clients/$(clientId)) &&
+        get(/databases/$(database)/documents/clients/$(clientId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isTerminalClientStatus(status) {
+      return status == 'Rejected' || status == 'Cancelled' || status == 'Deleted';
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key) {
+      return !(key in data) || (data[key] is int || data[key] is float);
+    }
+
+    function isValidOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'fullName', 'email', 'loanAmount',
+          'tenure', 'status', 'walletBalance', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'fullName', 'email', 'phone', 'dob', 'address',
+          'aadhaar', 'pan', 'employmentStatus', 'monthlyIncome',
+          'nomineeName', 'nomineePhone', 'loanAmount', 'tenure',
+          'bankName', 'bankAcc', 'bankIfsc', 'status', 'walletBalance',
+          'withdrawalPin', 'withdrawalPinSetByAdmin', 'cancellationStatus',
+          'appliedAt', 'faceVerificationStatus', 'faceVerifiedAt',
+          'hasFacePhoto', 'docsInSeparateCollection', 'lastChatAt',
+          'lastChatPreview', 'withdrawalState', 'documents', 'adminMessages',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidOptionalString(data, 'phone', 32) &&
+        isValidOptionalString(data, 'dob', 32) &&
+        isValidOptionalString(data, 'address', 400) &&
+        isValidOptionalString(data, 'aadhaar', 32) &&
+        isValidOptionalString(data, 'pan', 32) &&
+        isValidOptionalString(data, 'employmentStatus', 80) &&
+        isValidOptionalNumber(data, 'monthlyIncome') &&
+        isValidOptionalString(data, 'nomineeName', 160) &&
+        isValidOptionalString(data, 'nomineePhone', 32) &&
+        (data.loanAmount is int || data.loanAmount is float) && data.loanAmount >= 0 &&
+        (data.tenure is int || data.tenure is float) && data.tenure >= 1 && data.tenure <= 360 &&
+        data.status is string && data.status.size() <= 64 &&
+        data.status in [
+          'Pending Loan Approval', 'Loan Approved', 'Disbursed',
+          'Under Review', 'Rejected', 'Cancelled', 'Deleted'
+        ] &&
+        (data.walletBalance is int || data.walletBalance is float) && data.walletBalance >= 0 &&
+        isValidOptionalString(data, 'withdrawalPin', 16) &&
+        isValidOptionalBool(data, 'withdrawalPinSetByAdmin') &&
+        isValidOptionalString(data, 'cancellationStatus', 64) &&
+        isValidOptionalString(data, 'appliedAt', 64) &&
+        isValidOptionalString(data, 'faceVerificationStatus', 64) &&
+        isValidOptionalString(data, 'faceVerifiedAt', 64) &&
+        isValidOptionalBool(data, 'hasFacePhoto') &&
+        isValidOptionalBool(data, 'docsInSeparateCollection') &&
+        isValidOptionalString(data, 'lastChatAt', 64) &&
+        isValidOptionalString(data, 'lastChatPreview', 240) &&
+        (!('withdrawalState' in data) || (data.withdrawalState is map && data.withdrawalState.size() <= 12)) &&
+        (!('documents' in data) || (data.documents is map && data.documents.size() <= 15)) &&
+        (!('adminMessages' in data) || (data.adminMessages is list && data.adminMessages.size() <= 20 && (data.adminMessages.size() == 0 || data.adminMessages[0] is map))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClientDocuments(data) {
+      return data.keys().hasAll(['clientId', 'ownerUid', 'updatedAt']) &&
+        data.keys().hasOnly(['clientId', 'ownerUid', 'profilePhoto', 'documents', 'updatedAt']) &&
+        isValidId(data.clientId) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        isValidOptionalString(data, 'profilePhoto', 350000) &&
+        (!('documents' in data) || (data.documents is map && data.documents.size() <= 15)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['id', 'sender', 'text', 'sentAt', 'read', 'adminRead', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'sender', 'text', 'attachment', 'channel', 'sentAt', 'read', 'adminRead', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.sender is string && data.sender in ['client', 'admin'] &&
+        data.text is string && data.text.size() <= 4000 &&
+        (!('attachment' in data) || data.attachment == null || (data.attachment is map && data.attachment.size() <= 10)) &&
+        isValidOptionalString(data, 'channel', 80) &&
+        data.sentAt is string && data.sentAt.size() <= 64 &&
+        data.read is bool &&
+        data.adminRead is bool &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSettingsDoc(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly([
+          'logs', 'devices', 'trustedDevices', 'revokedDevices',
+          'deletedClientIds', 'forceLogoutAt', 'triggeredByDeviceId',
+          'user', 'pass', 'updatedAt'
+        ]) &&
+        (!('logs' in data) || (data.logs is list && data.logs.size() <= 100 && (data.logs.size() == 0 || data.logs[0] is map))) &&
+        (!('devices' in data) || data.devices is map) &&
+        (!('trustedDevices' in data) || data.trustedDevices is map) &&
+        (!('revokedDevices' in data) || data.revokedDevices is map) &&
+        (!('deletedClientIds' in data) || data.deletedClientIds is map) &&
+        isValidOptionalString(data, 'forceLogoutAt', 64) &&
+        isValidOptionalString(data, 'triggeredByDeviceId', 128) &&
+        isValidOptionalString(data, 'user', 64) &&
+        isValidOptionalString(data, 'pass', 128) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRmVault(data) {
+      return data.keys().hasAll([
+          'id', 'version', 'sourceUpdatedAt', 'settings', 'adminAuth',
+          'cardsMap', 'usersMap', 'ordersMap', 'walletTxnsMap',
+          'cashoutsMap', 'sellerSubmissionsMap', 'updatedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'version', 'sourceUpdatedAt', 'settings', 'adminAuth',
+          'cardsMap', 'usersMap', 'ordersMap', 'walletTxnsMap',
+          'cashoutsMap', 'sellerSubmissionsMap', 'updatedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.version is int && data.version >= 1 && data.version <= 1000 &&
+        data.sourceUpdatedAt is string && data.sourceUpdatedAt.size() <= 64 &&
+        data.settings is map && data.settings.size() <= 20 &&
+        data.adminAuth is map && data.adminAuth.size() <= 10 &&
+        data.cardsMap is map && data.cardsMap.size() <= 500 &&
+        data.usersMap is map && data.usersMap.size() <= 1000 &&
+        data.ordersMap is map && data.ordersMap.size() <= 2000 &&
+        data.walletTxnsMap is map && data.walletTxnsMap.size() <= 2000 &&
+        data.cashoutsMap is map && data.cashoutsMap.size() <= 1000 &&
+        data.sellerSubmissionsMap is map && data.sellerSubmissionsMap.size() <= 1000 &&
+        data.updatedByUid is string && data.updatedByUid.size() <= 128 && data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ==================== COLLECTIONS ====================
+
+    // Connection check document (startup ping)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Admin UID directory
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().uid == userId && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Settings collection (admin_creds, admin_security)
+    match /settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettingsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettingsDoc(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'logs', 'devices', 'trustedDevices', 'revokedDevices',
+          'deletedClientIds', 'forceLogoutAt', 'triggeredByDeviceId',
+          'user', 'pass', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Clients collection (PII isolated to owner or admin)
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId) && (isAdmin() || (resource != null && isClientOwner(existing())));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser() && isValidId(clientId) && isValidClient(incoming()) &&
+        incoming().id == clientId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid &&
+            incoming().status == 'Pending Loan Approval' &&
+            incoming().walletBalance == 0 &&
+            incoming().withdrawalPinSetByAdmin == false
+          )
+        );
+
+      allow update: if isVerifiedUser() && isValidId(clientId) && isValidClient(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isClientOwner(existing()) &&
+            !isTerminalClientStatus(existing().status) && (
+              // Action 1: Update contact / bank profile before approval
+              (existing().status == 'Pending Loan Approval' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'address', 'bankName', 'bankAcc', 'bankIfsc', 'updatedAt'])) ||
+              // Action 2: Update lightweight chat summary or withdrawal timer state
+              incoming().diff(existing()).affectedKeys().hasOnly(['lastChatAt', 'lastChatPreview', 'adminMessages', 'withdrawalState', 'cancellationStatus', 'updatedAt'])
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(clientId);
+
+      // Chat messages subcollection gated by parent Client ownership
+      match /chat_messages/{msgId} {
+        allow get: if isValidId(clientId) && isValidId(msgId) && (isAdmin() || isParentClientOwner(clientId));
+        allow list: if isValidId(clientId) && (isAdmin() || isParentClientOwner(clientId));
+
+        allow create: if isVerifiedUser() && isValidId(clientId) && isValidId(msgId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().id == msgId &&
+          incoming().createdAt == request.time && (
+            (isAdmin() && incoming().sender == 'admin') ||
+            (isParentClientOwner(clientId) && incoming().sender == 'client' && incoming().adminRead == false)
+          );
+
+        allow update: if isVerifiedUser() && isValidId(clientId) && isValidId(msgId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().sender == existing().sender &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['adminRead', 'read', 'updatedAt'])) ||
+            (isParentClientOwner(clientId) && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']))
+          );
+
+        allow delete: if isAdmin() && isValidId(clientId) && isValidId(msgId);
+      }
+    }
+
+    // Separated KYC document binaries collection (Master-gated by /clients/{clientId})
+    match /client_documents/{clientId} {
+      allow get: if isValidId(clientId) && (isAdmin() || (resource != null && isClientOwner(existing())));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser() && isValidId(clientId) &&
+        isValidClientDocuments(incoming()) &&
+        incoming().clientId == clientId &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/clients/$(clientId)) && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid &&
+            get(/databases/$(database)/documents/clients/$(clientId)).data.ownerUid == request.auth.uid &&
+            !isTerminalClientStatus(get(/databases/$(database)/documents/clients/$(clientId)).data.status)
+          )
+        );
+
+      allow update: if isVerifiedUser() && isValidId(clientId) &&
+        isValidClientDocuments(incoming()) &&
+        incoming().clientId == existing().clientId &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['profilePhoto', 'documents', 'updatedAt']) && (
+          isAdmin() || (
+            isParentClientOwner(clientId) &&
+            !isTerminalClientStatus(get(/databases/$(database)/documents/clients/$(clientId)).data.status)
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // Russian Market Admin Cloud Vault (Strictly Admin-Only)
+    match /rm_vault/{vaultId} {
+      allow get: if isAdmin() && isValidId(vaultId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(vaultId) && isValidRmVault(incoming()) &&
+        incoming().id == vaultId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(vaultId) && isValidRmVault(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'version', 'sourceUpdatedAt', 'settings', 'adminAuth',
+          'cardsMap', 'usersMap', 'ordersMap', 'walletTxnsMap',
+          'cashoutsMap', 'sellerSubmissionsMap', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(vaultId);
+    }
+  }
+}

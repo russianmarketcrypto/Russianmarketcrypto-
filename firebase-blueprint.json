@@ -1,0 +1,433 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "Loan applicant profile, loan status, clearing wallet balance, bank details, and lightweight chat summary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique client application identifier (e.g. BF-4821).",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated borrower if linked via Google Sign-In.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full legal name of the applicant.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Applicant email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Applicant mobile number.",
+          "maxLength": 32
+        },
+        "dob": {
+          "type": "string",
+          "description": "Date of birth string.",
+          "maxLength": 32
+        },
+        "address": {
+          "type": "string",
+          "description": "Residential address.",
+          "maxLength": 400
+        },
+        "aadhaar": {
+          "type": "string",
+          "description": "Aadhaar number.",
+          "maxLength": 32
+        },
+        "pan": {
+          "type": "string",
+          "description": "PAN identifier.",
+          "maxLength": 32
+        },
+        "employmentStatus": {
+          "type": "string",
+          "description": "Employment category.",
+          "maxLength": 80
+        },
+        "monthlyIncome": {
+          "type": "number",
+          "description": "Declared monthly income in INR."
+        },
+        "nomineeName": {
+          "type": "string",
+          "description": "Nominee full name.",
+          "maxLength": 160
+        },
+        "nomineePhone": {
+          "type": "string",
+          "description": "Nominee phone number.",
+          "maxLength": 32
+        },
+        "loanAmount": {
+          "type": "number",
+          "description": "Requested or sanctioned loan amount."
+        },
+        "tenure": {
+          "type": "number",
+          "description": "Loan tenure in months."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Disbursal bank name.",
+          "maxLength": 120
+        },
+        "bankAcc": {
+          "type": "string",
+          "description": "Disbursal bank account number.",
+          "maxLength": 64
+        },
+        "bankIfsc": {
+          "type": "string",
+          "description": "Bank IFSC code.",
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "description": "Current underwriting or loan status.",
+          "enum": [
+            "Pending Loan Approval",
+            "Loan Approved",
+            "Disbursed",
+            "Under Review",
+            "Rejected",
+            "Cancelled",
+            "Deleted"
+          ],
+          "maxLength": 64
+        },
+        "walletBalance": {
+          "type": "number",
+          "description": "Clearing wallet balance in INR."
+        },
+        "withdrawalPinSetByAdmin": {
+          "type": "boolean",
+          "description": "Whether admin has issued a withdrawal PIN."
+        },
+        "cancellationStatus": {
+          "type": "string",
+          "description": "Loan cancellation workflow state.",
+          "maxLength": 64
+        },
+        "appliedAt": {
+          "type": "string",
+          "description": "ISO timestamp when application was submitted.",
+          "maxLength": 64
+        },
+        "faceVerificationStatus": {
+          "type": "string",
+          "description": "Selfie e-KYC verification state.",
+          "maxLength": 64
+        },
+        "hasFacePhoto": {
+          "type": "boolean",
+          "description": "Indicates if selfie photo exists in client_documents."
+        },
+        "docsInSeparateCollection": {
+          "type": "boolean",
+          "description": "Indicates heavy KYC files are stored in client_documents."
+        },
+        "lastChatAt": {
+          "type": "string",
+          "description": "ISO timestamp of most recent customer support message.",
+          "maxLength": 64
+        },
+        "lastChatPreview": {
+          "type": "string",
+          "description": "Preview text of most recent chat message.",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "fullName",
+        "email",
+        "loanAmount",
+        "tenure",
+        "status",
+        "walletBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientDocuments": {
+      "title": "ClientDocuments",
+      "description": "Separated KYC document payloads and applicant selfie photo keyed by clientId.",
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "description": "Parent client identifier.",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the parent Client document.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "profilePhoto": {
+          "type": "string",
+          "description": "Downscaled base64 data URI for profile selfie.",
+          "maxLength": 350000
+        },
+        "documents": {
+          "type": "object",
+          "description": "Map of KYC documents (Aadhaar, PAN, nominee Aadhaar, selfie)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "clientId",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct customer service chat message between borrower and Bread Finance admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique message identifier.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["client", "admin"],
+          "maxLength": 16
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body.",
+          "maxLength": 4000
+        },
+        "channel": {
+          "type": "string",
+          "description": "Messaging channel label.",
+          "maxLength": 80
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "ISO timestamp string.",
+          "maxLength": 64
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "adminRead": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sender",
+        "text",
+        "sentAt",
+        "read",
+        "adminRead",
+        "createdAt"
+      ]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Admin security logs, trusted/revoked devices, deletion tombstones, and portal credentials.",
+      "type": "object",
+      "properties": {
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "logs": {
+          "type": "array"
+        },
+        "devices": {
+          "type": "object"
+        },
+        "trustedDevices": {
+          "type": "object"
+        },
+        "revokedDevices": {
+          "type": "object"
+        },
+        "deletedClientIds": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Admin role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "createdAt"
+      ]
+    },
+    "RmVault": {
+      "title": "RmVault",
+      "description": "Durable Russian Market admin database backup stored as structured native Firestore maps.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number"
+        },
+        "sourceUpdatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "settings": {
+          "type": "object"
+        },
+        "adminAuth": {
+          "type": "object"
+        },
+        "cardsMap": {
+          "type": "object"
+        },
+        "usersMap": {
+          "type": "object"
+        },
+        "ordersMap": {
+          "type": "object"
+        },
+        "walletTxnsMap": {
+          "type": "object"
+        },
+        "cashoutsMap": {
+          "type": "object"
+        },
+        "sellerSubmissionsMap": {
+          "type": "object"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "sourceUpdatedAt",
+        "settings",
+        "adminAuth",
+        "cardsMap",
+        "usersMap",
+        "ordersMap",
+        "walletTxnsMap",
+        "cashoutsMap",
+        "sellerSubmissionsMap",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Primary client loan records indexed by clientId."
+    },
+    "/client_documents/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientDocuments" },
+      "description": "Heavy KYC document images separated from main client records."
+    },
+    "/clients/{clientId}/chat_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Subcollection of real-time customer support chat messages per client."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Administrative portal settings and device security state."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized underwriter admin UIDs."
+    },
+    "/rm_vault/{vaultId}": {
+      "schema": { "$ref": "#/entities/RmVault" },
+      "description": "Russian Market Admin persistent cloud database snapshots."
+    }
+  }
+}

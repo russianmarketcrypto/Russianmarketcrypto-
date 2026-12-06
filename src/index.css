@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --rm-bg: #0B0E11;
+    --rm-panel: #181A20;
+    --rm-panel-soft: #1E2329;
+    --rm-border: #2B3139;
+    --rm-gold: #FCD535;
+    --rm-gold-deep: #F0B90B;
+    --rm-green: #0ECB81;
+    --rm-red: #F6465D;
+    --rm-text: #EAECEF;
+    --rm-muted: #848E9C;
+  }
+
+  html,
+  body {
+    background-color: #0B0E11;
+    color: #EAECEF;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Urbanist', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.rm-grid-backdrop {
+  background-image:
+    linear-gradient(rgba(252, 213, 53, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(252, 213, 53, 0.035) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+.rm-hero-surface {
+  background:
+    radial-gradient(circle at 84% 18%, rgba(252, 213, 53, 0.09), transparent 38%),
+    radial-gradient(circle at 12% 90%, rgba(240, 185, 11, 0.05), transparent 34%),
+    #181A20;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.rm-wallet-banner {
+  background: linear-gradient(135deg, #181A20 0%, #1E2329 55%, #2B2410 100%);
+  border: 1px solid rgba(252, 213, 53, 0.35);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.rm-btn-primary {
+  background: #FCD535;
+  color: #0B0E11;
+  border: 1px solid #FCD535;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(252, 213, 53, 0.16);
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rm-btn-primary:hover:not(:disabled) {
+  background: #F0B90B;
+  border-color: #F0B90B;
+  color: #0B0E11;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(240, 185, 11, 0.26);
+}
+
+.rm-btn-cyan {
+  background: linear-gradient(135deg, #FCD535 0%, #F0B90B 100%);
+  color: #0B0E11;
+  font-weight: 800;
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rm-btn-cyan:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 24px rgba(252, 213, 53, 0.24);
+}
+
+.rm-withdraw-card {
+  background: linear-gradient(145deg, #181A20 0%, #12151B 52%, #1E2329 100%);
+  border: 1px solid rgba(252, 213, 53, 0.28);
+  box-shadow:
+    0 18px 55px rgba(0, 0, 0, 0.45),
+    0 0 30px rgba(252, 213, 53, 0.05);
+}
+
+.rm-withdraw-progress-bar {
+  background: linear-gradient(90deg, #C99400, #FCD535, #FFE885, #F0B90B);
+  background-size: 220px 100%;
+  animation: rmProgressFlow 2.2s linear infinite;
+}
+
+@keyframes rmProgressFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 220px 0;
+  }
+}
+
+.rm-chatbot-panel {
+  background: linear-gradient(145deg, #181A20 0%, #0B0E11 60%, #1E2329 100%);
+  border: 1px solid #2B3139;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.72),
+    0 0 35px rgba(252, 213, 53, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-withdraw-progress-bar {
+    animation: none;
+  }
+}
