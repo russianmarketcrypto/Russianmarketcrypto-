@@ -5,7 +5,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import AdmZip from 'adm-zip';
-import { createRussianMarketRouter } from './russianMarket.js';
+import { createRussianMarketRouter } from './server/russianMarket.js';
+
 
 
 const __filename = fileURLToPath(import.meta.url);
